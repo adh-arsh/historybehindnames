@@ -1,0 +1,61 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  password  String
+  name      String?
+  role      String     @default("USER") // USER, ADMIN
+  revisions Revision[]
+  votes     Vote[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Place {
+  id        String     @id @default(cuid())
+  slug      String     @unique
+  name      String
+  latitude  Float
+  longitude Float
+  type      String     // COUNTRY, CITY, LOCALITY
+  shortDesc String?
+  meaning   String?
+  revisions Revision[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Revision {
+  id        String   @id @default(cuid())
+  placeId   String
+  place     Place    @relation(fields: [placeId], references: [id])
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  content   String   // Markdown content
+  status    String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  votes     Vote[]
+  createdAt DateTime @default(now())
+}
+
+model Vote {
+  id         String   @id @default(cuid())
+  revisionId String
+  revision   Revision @relation(fields: [revisionId], references: [id])
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  value      Int      // 1 for upvote, -1 for downvote
+  createdAt  DateTime @default(now())
+
+  @@unique([revisionId, userId])
+}
